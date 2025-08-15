@@ -1,18 +1,24 @@
-import numpy as np
-from ._ext import ctc_decode
-from typing import List, NamedTuple, Optional, Tuple
+from typing import NamedTuple
 
-Candidate = NamedTuple('Candidate', [('value', List[int]), ('log_prob', float)])
+import numpy as np
+from numpy.typing import NDArray
+
+from ._ext import ctc_decode
+
+
+class Candidate(NamedTuple):
+    value: list[int]
+    log_prob: float
 
 
 class CTCBeamDecoder:
     def __init__(
         self,
-        cutoff_top_n=40,
-        cutoff_prob=1.0,
-        beam_width=100,
-        num_processes=4,
-        blank_id=0,
+        cutoff_top_n: int = 40,
+        cutoff_prob: float = 1.0,
+        beam_width: int = 100,
+        num_processes: int = 4,
+        blank_id: int = 0,
     ):
         self.cutoff_top_n = cutoff_top_n
         self.beam_width = beam_width
@@ -20,14 +26,16 @@ class CTCBeamDecoder:
         self.blank_id = blank_id
         self.cutoff_prob = cutoff_prob
 
-    def decode(self, log_probs, seq_lens=None):
+    def decode(
+        self, log_probs: NDArray[np.float32], seq_lens: NDArray[np.integer] | None = None
+    ) -> list[list[Candidate]]:
         """
         Input: probs, seq_lens numpy array
         """
         # We expect batch x seq x label_size
         batch_size, max_seq_len = log_probs.shape[:2]
         if seq_lens is None:
-            seq_lens = np.full((batch_size, ), max_seq_len, dtype=np.int32)
+            seq_lens = np.full((batch_size,), max_seq_len, dtype=np.int32)
 
         out = ctc_decode.beam_decode(
             log_probs,
